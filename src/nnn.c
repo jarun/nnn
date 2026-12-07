@@ -1105,7 +1105,10 @@ static char *get_cwd_entry(const char *restrict cwdpath, char *entrypath, size_t
 	size_t len = xstrlen(cwdpath);
 	char *end;
 
-	if (!is_prefix(entrypath, cwdpath, len))
+	if (istopdir(cwdpath))
+		len = 0; /* "/" already ends with the separator */
+
+	if (!is_prefix(entrypath, cwdpath, len) || entrypath[len] != '/')
 		return NULL;
 
 	entrypath += len + 1; /* Add 1 for trailing / */
@@ -1340,6 +1343,10 @@ static char *abspath(const char *filepath, char *cwd, char *buf)
 		dst_size = xstrsncpy(resolved_path, cwd, cwd_size + 1) - 1;
 		if (allocated)
 			free(cwd);
+
+		/* Drop the trailing '/' of cwd ("/" itself) so it is not doubled */
+		if (dst_size && resolved_path[dst_size - 1] == '/')
+			resolved_path[--dst_size] = '\0';
 	} else
 		resolved_path[0] = '\0';
 
