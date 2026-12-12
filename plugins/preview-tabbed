@@ -8,6 +8,7 @@
 #   - mpv (https://mpv.io): xembed client for video/audio
 #   - sxiv (https://github.com/muennich/sxiv) or,
 #   - nsxiv (https://codeberg.org/nsxiv/nsxiv) : xembed client for images
+#     and pdf previews
 #   - pdftoppm (https://poppler.freedesktop.org): Portable Document Format (PDF) 
 #     to Portable Pixmap (PPM) converter
 #   - nnn's nuke plugin for text preview and fallback
