@@ -8,7 +8,9 @@
 #   - mpv (https://mpv.io): xembed client for video/audio
 #   - sxiv (https://github.com/muennich/sxiv) or,
 #   - nsxiv (https://codeberg.org/nsxiv/nsxiv) : xembed client for images
-#   - zathura (https://pwmt.org/projects/zathura): xembed client for PDF
+#     and pdf previews
+#   - pdftoppm (https://poppler.freedesktop.org): Portable Document Format (PDF) 
+#     to Portable Pixmap (PPM) converter
 #   - nnn's nuke plugin for text preview and fallback
 #     nuke is a fallback for 'mpv', 'sxiv'/'nsxiv', and 'zathura', but has its
 #     own dependencies, see the script for more information
@@ -173,8 +175,16 @@ previewer_loop () {
                 fi
                 ;;
             application/pdf)
-                if type zathura >/dev/null 2>&1 ; then
-                    zathura -e "$XID" "$FILE" &
+                rm -f /tmp/nnn_pdf_preview*.ppm
+                sxiv_cmd=""
+                if command -v nsxiv >/dev/null 2>&1; then
+                    sxiv_cmd="nsxiv"
+                elif command -v sxiv >/dev/null 2>&1; then
+                    sxiv_cmd="sxiv"
+                fi
+                if [ -n "$sxiv_cmd" ] && command -v pdftoppm >/dev/null 2>&1 && \
+                   pdftoppm -r 110 -f 1 -l 5 "$FILE" /tmp/nnn_pdf_preview >/dev/null 2>&1; then
+                    "$sxiv_cmd" -e "$XID" -b -s f /tmp/nnn_pdf_preview*.ppm >/dev/null 2>&1 &
                 else
                     term_nuke "$XID" "$FILE"
                 fi
