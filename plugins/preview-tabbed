@@ -175,16 +175,15 @@ previewer_loop () {
                 ;;
             application/pdf)
                 rm -f /tmp/nnn_pdf_preview*.ppm
-                if command -v nsxiv >/dev/null 2>&1 && command -v pdftoppm >/dev/null 2>&1; then
-                    pdftoppm -r 110 -f 1 -l 5 "$FILE" /tmp/nnn_pdf_preview >/dev/null 2>&1
-                    shopt -s nullglob
-                    pages=(/tmp/nnn_pdf_preview*.ppm)
-                    shopt -u nullglob
-                    if (( ${#pages[@]} > 0 )); then
-                        nsxiv -e "$XID" -b -s f "${pages[@]}" >/dev/null 2>&1 &
-                    else
-                        term_nuke "$XID" "$FILE"
-                    fi
+                sxiv_cmd=""
+                if command -v nsxiv >/dev/null 2>&1; then
+                    sxiv_cmd="nsxiv"
+                elif command -v sxiv >/dev/null 2>&1; then
+                    sxiv_cmd="sxiv"
+                fi
+                if [ -n "$sxiv_cmd" ] && command -v pdftoppm >/dev/null 2>&1 && \
+                   pdftoppm -r 110 -f 1 -l 5 "$FILE" /tmp/nnn_pdf_preview >/dev/null 2>&1; then
+                    "$sxiv_cmd" -e "$XID" -b -s f /tmp/nnn_pdf_preview*.ppm >/dev/null 2>&1 &
                 else
                     term_nuke "$XID" "$FILE"
                 fi
