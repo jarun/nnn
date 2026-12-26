@@ -2701,9 +2701,10 @@ static int spawn(char *command, char *arg1, char *arg2, char *arg3, ushort_t fla
 	DPRINTF_D(pid);
 
 	if ((flag & F_CONFIRM) || ((flag & F_CHKRTN) && retstatus)) {
+		char ch;
 		int status = write(STDOUT_FILENO, messages[MSG_ENTER], xstrlen(messages[MSG_ENTER]));
 		(void)status;
-		while ((read(STDIN_FILENO, &status, 1) > 0) && (status != '\n'));
+		while ((read(STDIN_FILENO, &ch, 1) > 0) && (ch != '\n'));
 	}
 
 	if (flag & F_NORMAL)
