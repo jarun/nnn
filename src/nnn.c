@@ -10467,6 +10467,7 @@ static void cleanup(void)
 
 struct optstate {
 	char *arg;
+	const char *pickfile;
 	int sort;
 	int pkey; /* Plugin key */
 	bool hist_file;
@@ -10476,7 +10477,7 @@ struct optstate {
 /* Returns -1 to continue, else the exit code */
 static int parse_opts(int argc, char *argv[], struct optstate *st)
 {
-	int fd, opt;
+	int opt;
 
 #ifdef BSD_KQUEUE
 	optind = 1;
@@ -10523,12 +10524,14 @@ static int parse_opts(int argc, char *argv[], struct optstate *st)
 			st->hist_file = TRUE;
 			break;
 #ifndef NOFIFO
-		case 'F':
-			fd = atoi(optarg);
-			if ((fd < 0) || (fd > 1))
+		case 'F': {
+			int mode = atoi(optarg);
+
+			if ((mode < 0) || (mode > 1))
 				return EXIT_FAILURE;
-			g_state.fifomode = fd;
+			g_state.fifomode = mode;
 			break;
+		}
 #endif
 		case 'g':
 			if (cfg.fuzzy)
@@ -10568,23 +10571,7 @@ static int parse_opts(int argc, char *argv[], struct optstate *st)
 			break;
 		case 'p':
 			g_state.picker = 1;
-			if (!(optarg[0] == '-' && optarg[1] == '\0')) {
-				fd = open(optarg, O_WRONLY | O_CREAT, 0600);
-				if (fd == -1) {
-					xerror();
-					return EXIT_FAILURE;
-				}
-
-				close(fd);
-				free(selpath);
-				selpath = abspath(optarg, NULL, NULL);
-				if (!selpath) {
-					xerror();
-					return EXIT_FAILURE;
-				}
-
-				unlink(selpath);
-			}
+			st->pickfile = optarg;
 			break;
 		case 'P':
 			if (!optarg[1])
@@ -10666,7 +10653,7 @@ static int parse_env_opts(const char *env_opts, struct optstate *st)
 		return EXIT_FAILURE;
 	}
 
-	env_optbuf = buf; /* st->arg may point into it */
+	env_optbuf = buf; /* st->arg and st->pickfile may point into it */
 	char *p = buf;
 
 	av[0] = "nnn";
@@ -10701,7 +10688,7 @@ int main(int argc, char *argv[])
 {
 	char *arg = NULL;
 	int fd, ret, opt;
-	struct optstate ost = {NULL, 0, '\0', FALSE, FALSE};
+	struct optstate ost = {0};
 #ifndef NOMOUSE
 	mmask_t mask;
 	char *middle_click_env = xgetenv(env_cfg[NNN_MCLICK], "\0");
@@ -10718,6 +10705,24 @@ int main(int argc, char *argv[])
 		return ret;
 	if ((ret = parse_opts(argc, argv, &ost)) != -1)
 		return ret;
+
+	/* Only touch the final -p destination, after command line overrides. */
+	if (ost.pickfile && strcmp(ost.pickfile, "-")) {
+		fd = open(ost.pickfile, O_WRONLY | O_CREAT, 0600);
+		if (fd == -1) {
+			xerror();
+			return EXIT_FAILURE;
+		}
+
+		close(fd);
+		selpath = abspath(ost.pickfile, NULL, NULL);
+		if (!selpath) {
+			xerror();
+			return EXIT_FAILURE;
+		}
+
+		unlink(selpath);
+	}
 
 	arg = ost.arg;
 	int sort = ost.sort, pkey = ost.pkey;
