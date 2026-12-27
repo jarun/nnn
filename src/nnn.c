@@ -10478,7 +10478,7 @@ struct optstate {
 /* Returns -1 to continue, else the exit code */
 static int parse_opts(int argc, char *argv[], struct optstate *st)
 {
-	int opt;
+	int opt, filter = 0; /* Conflicts apply only within this option source */
 
 #ifdef BSD_KQUEUE
 	optind = 1;
@@ -10535,10 +10535,13 @@ static int parse_opts(int argc, char *argv[], struct optstate *st)
 		}
 #endif
 		case 'g':
-			if (cfg.fuzzy)
+		case 'z':
+			if (filter && filter != opt)
 				return EXIT_FAILURE;
-			cfg.regex = 1;
-			filterfn = &visible_re;
+			filter = opt;
+			cfg.regex = (opt == 'g');
+			cfg.fuzzy = (opt == 'z');
+			filterfn = cfg.regex ? &visible_re : &visible_fuzzy;
 			break;
 		case 'H':
 			cfg.showhidden = 1;
@@ -10617,12 +10620,6 @@ static int parse_opts(int argc, char *argv[], struct optstate *st)
 			return EXIT_SUCCESS;
 		case 'x':
 			cfg.x11 = 1;
-			break;
-		case 'z':
-			if (cfg.regex)
-				return EXIT_FAILURE;
-			cfg.fuzzy = 1;
-			filterfn = &visible_fuzzy;
 			break;
 		case '0':
 			st->sepnul = TRUE;
