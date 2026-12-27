@@ -10707,7 +10707,7 @@ int main(int argc, char *argv[])
 		return ret;
 
 	/* Only touch the final -p destination, after command line overrides. */
-	if (ost.pickfile && strcmp(ost.pickfile, "-")) {
+	if (ost.pickfile && strcmp(ost.pickfile, "-") != 0) {
 		fd = open(ost.pickfile, O_WRONLY | O_CREAT, 0600);
 		if (fd == -1) {
 			xerror();
