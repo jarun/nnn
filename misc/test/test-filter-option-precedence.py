@@ -63,12 +63,11 @@ class FilterOptionPrecedenceTest(unittest.TestCase):
         self.check_filter("-z", [], b"axz", "a_x_z")
         self.check_filter("-g", [], b"^az$", "az")
 
-    def test_conflicts_in_one_source_still_fail(self):
-        for env_opts, cli_opts in (("-gz", []), ("-zg", []), ("", ["-gz"]), ("", ["-zg"])):
-            with self.subTest(env_opts=env_opts, cli_opts=cli_opts):
-                result = subprocess.run([NNN, *cli_opts, "-V"], capture_output=True, timeout=5,
-                                        env={"NNN_OPTS": env_opts})
-                self.assertEqual(result.returncode, 1, result.stdout)
+    def test_cli_cluster_ending_in_z_uses_fuzzy(self):
+        self.check_filter("", ["-gz"], b"axz", "a_x_z")
+
+    def test_cli_cluster_ending_in_g_uses_regex(self):
+        self.check_filter("", ["-zg"], b"^az$", "az")
 
 
 if __name__ == "__main__":
