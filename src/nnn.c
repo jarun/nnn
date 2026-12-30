@@ -2982,10 +2982,27 @@ static bool batch_rename(void)
 	uint_t count = 0, lines = 0;
 	bool dir = FALSE, ret = FALSE;
 	char foriginal[TMP_LEN_MAX] = {0};
-	static const char batchrenamecmd[] = "paste -d'\n' '%s' '%s' | "SED" 'N; /^\\(.*\\)\\n\\1$/!p;d' | "
-					     "tr '\n' '\\0' | xargs -0 -n2 sh -c 'mv -i -- \"$0\" \"$@\" <"
-					     " /dev/tty'";
-	char buf[sizeof(batchrenamecmd) + (PATH_MAX << 1)];
+	/*
+	 * If a new name is the current name of another entry to rename, rename that entry first.
+	 * In a cycle (e.g. a swap) move one entry to a temporary name (suffix from g_tmpfpath).
+	 */
+	static const char batchrenamecmd[] =
+		"paste -d'\n' '%s' '%s' | LC_ALL=C awk '"
+		"NR %% 2 { old = $0 \"\"; next } "
+		"old != ($0 \"\") { src[++n] = old; dst[n] = $0; id[old] = n } "
+		"END { for (i = 1; i <= n; ++i) { "
+			"top = 0; "
+			"for (j = i; j && !seen[j]; j = (dst[j] in id) ? id[dst[j]] : 0) { "
+				"seen[j] = 1; stack[++top] = j "
+			"} "
+			"if (j && !done[j]) { "
+				"tmp = src[j] \"%s\"; print src[j]; print tmp; src[j] = tmp "
+			"} "
+			"for (; top; --top) { "
+				"j = stack[top]; print src[j]; print dst[j]; done[j] = 1 "
+			"} "
+		"} }' | tr '\n' '\\0' | xargs -0 -n2 sh -c 'mv -i -- \"$0\" \"$@\" < /dev/tty'";
+	char buf[sizeof(batchrenamecmd) + (PATH_MAX << 1) + TMP_LEN_MAX];
 	int i = get_cur_or_sel();
 
 	if (!i)
@@ -3035,7 +3052,7 @@ static bool batch_rename(void)
 		goto finish;
 	}
 
-	snprintf(buf, sizeof(buf), batchrenamecmd, foriginal, g_tmpfpath);
+	snprintf(buf, sizeof(buf), batchrenamecmd, foriginal, g_tmpfpath, xbasename(g_tmpfpath));
 	spawn_sh_exec(buf);
 	ret = TRUE;
 
