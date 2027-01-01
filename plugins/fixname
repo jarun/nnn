@@ -60,12 +60,13 @@ if $prompt; then
 fi
 
 for i in "${targets[@]}"; do
-    if [ "$i" != "$(cleanup "$i")" ]; then
+    new_name="$(cleanup "$i")"
+    if [ "$i" != "$new_name" ]; then
         tmp=''
-        if [ -e "$(cleanup "$i")" ]; then
-            tmp='_'
-        fi
-        mv -- "$i" "$tmp$(cleanup "$i")";
+        while [ -e "$tmp$new_name" ] || [ -L "$tmp$new_name" ]; do
+            tmp="_$tmp"
+        done
+        mv -- "$i" "$tmp$new_name"
     fi
 done
 
