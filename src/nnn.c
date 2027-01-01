@@ -2278,15 +2278,15 @@ static int editselection(bool allowemptysel)
 		return 1;
 	}
 
-	if (allowemptysel)
-		selbufrealloc(sb.st_size);
-	else if (sb.st_size > selbufpos) {
+	if (!allowemptysel && sb.st_size > selbufpos) {
 		DPRINTF_S("edited buffer larger than previous");
 		rmtmpfile();
 		goto emptyedit;
 	}
 
-	count = read(fd, pselbuf, selbuflen);
+	selbufrealloc(sb.st_size + 1); /* Add 1 for the final NUL */
+
+	count = read(fd, pselbuf, selbuflen - 1);
 	if (count < 0) {
 		DPRINTF_S(strerror(errno));
 		printwarn(NULL);
@@ -2307,9 +2307,11 @@ static int editselection(bool allowemptysel)
 	}
 
 	resetselind();
-	selbufpos = count;
-	/* The last character should be '\n' */
-	pselbuf[--count] = '\0';
+	/* The editor may not leave a '\n' at the end */
+	if (pselbuf[count - 1] == '\n')
+		--count;
+	pselbuf[count] = '\0';
+	selbufpos = count + 1;
 	for (--count; count > 0; --count) {
 		/* Replace every '\n' that separates two paths */
 		if (pselbuf[count] == '\n' && pselbuf[count + 1] == '/') {
