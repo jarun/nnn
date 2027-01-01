@@ -31,7 +31,7 @@ getfiles(){
 if [ "$sig_resp" = "c" ]; then
     getfiles | xargs -0 -I{} gpg --clearsign {}
 elif [ "$sig_resp" = "d" ]; then
-    getfiles | xargs -0 -I{} gpg --detach-sig --output "{}.sig"
+    getfiles | xargs -0 -I{} gpg --detach-sig --output "{}.sig" {}
 else
     getfiles | xargs -0 -I{} gpg --sign --output "{}.sig" {}
 fi
