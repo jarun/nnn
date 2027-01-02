@@ -527,7 +527,9 @@ preview_fifo() {
 }
 
 if [ "$PREVIEW_MODE" -eq 1 ] 2>/dev/null; then
-    if exists ueberzug && [ "$NNN_TERMINAL" != "kitty" ] && [[ "$NNN_PREVIEWIMGPROG" == +(|ueberzug) ]]; then
+    # Skip ueberzug on wezterm unless requested: imgcat is used by default there, and
+    # if the unused ueberzug layer exits, writing to its FIFO blocks the preview loop.
+    if exists ueberzug && [ "$NNN_TERMINAL" != "kitty" ] && [ "$NNN_TERMINAL:$NNN_PREVIEWIMGPROG" != "wezterm:" ] && [[ "$NNN_PREVIEWIMGPROG" == +(|ueberzug) ]]; then
         mkfifo "$FIFO_UEBERZUG"
         tail --follow "$FIFO_UEBERZUG" | ueberzug layer --silent --parser json &
     fi
